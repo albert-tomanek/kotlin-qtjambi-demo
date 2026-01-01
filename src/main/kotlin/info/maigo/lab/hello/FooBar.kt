@@ -2,10 +2,16 @@ package info.maigo.lab.hello;
 
 import io.qt.widgets.*;
 
-class FooBar {
+class ExampleApp {
     fun sayHello() {
-        QApplication.initialize(emptyArray<String>());
         QMessageBox.information(null, "QtJambi", "Hello World!");
         QApplication.shutdown();
     }
+}
+
+fun main(args: Array<String>) {
+    QApplication.initialize(args);
+
+    var a = ExampleApp();
+    a.sayHello();
 }
