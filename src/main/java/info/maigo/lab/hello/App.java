@@ -2,11 +2,16 @@ package info.maigo.lab.hello;
 
 import org.json.*;
 import com.mashape.unirest.http.*;
+import io.qt.widgets.*;
 
 public class App {
 
   public static void main(String[] args) throws Exception {
     System.out.println("hello");
+
+        QApplication.initialize(args);
+        QMessageBox.information(null, "QtJambi", "Hello World!");
+        QApplication.shutdown();
 
     // for (String name: args) {
     //   System.out.println("name: " + name);

@@ -41,6 +41,13 @@
       <artifactId>json</artifactId>
       <version>20170516</version>
     </dependency>
+
+    <!-- QtJambi -->
+    <dependency>
+      <groupId>io.qtjambi</groupId>
+      <artifactId>qtjambi</artifactId>
+      <version>6.8.2</version>
+    </dependency>
   </dependencies>
 
   <properties>
