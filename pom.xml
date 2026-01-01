@@ -1,53 +1,53 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
 
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>info.maigo.lab.hello</groupId>
-  <artifactId>maigolab_hello</artifactId>
-  <packaging>jar</packaging>
-  <version>1.0.0</version>
-  <name>maigolab_hello</name>
-  <url>http://maven.apache.org</url>
+	<modelVersion>4.0.0</modelVersion>
+	<groupId>info.maigo.lab.hello</groupId>
+	<artifactId>maigolab_hello</artifactId>
+	<packaging>jar</packaging>
+	<version>1.0.0</version>
+	<name>maigolab_hello</name>
+	<url>http://maven.apache.org</url>
 
-  <build>
-    <plugins>
-      <plugin>
-        <groupId>org.codehaus.mojo</groupId>
-        <artifactId>exec-maven-plugin</artifactId>
-        <version>1.6.0</version>
-        <configuration>
-          <mainClass>info.maigo.lab.hello.FooBarKt</mainClass>
-        </configuration>
-      </plugin>
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>exec-maven-plugin</artifactId>
+				<version>1.6.0</version>
+				<configuration>
+					<mainClass>info.maigo.lab.hello.FooBarKt</mainClass>
+				</configuration>
+			</plugin>
 
-      <plugin>
-    <artifactId>kotlin-maven-plugin</artifactId>
-    <groupId>org.jetbrains.kotlin</groupId>
-    <version>${kotlin.version}</version>
-    <executions>
-        <execution>
-            <id>compile</id>
-            <goals>
-                <goal>compile</goal>
-            </goals>
-            <configuration>
-                <sourceDirs>
-                    <sourceDir>${project.basedir}/src/main/kotlin</sourceDir>
-                </sourceDirs>
-            </configuration>
-        </execution>
-        <execution>
-            <id>test-compile</id>
-            <goals>
-                <goal>test-compile</goal>
-            </goals>
-            <configuration>
-                <sourceDirs>
-                    <sourceDir>${project.basedir}/src/test/kotlin</sourceDir>
-                </sourceDirs>
-            </configuration>
-        </execution>
-    </executions>
+			<plugin>
+		<artifactId>kotlin-maven-plugin</artifactId>
+		<groupId>org.jetbrains.kotlin</groupId>
+		<version>${kotlin.version}</version>
+		<executions>
+				<execution>
+						<id>compile</id>
+						<goals>
+								<goal>compile</goal>
+						</goals>
+						<configuration>
+								<sourceDirs>
+										<sourceDir>${project.basedir}/src/main/kotlin</sourceDir>
+								</sourceDirs>
+						</configuration>
+				</execution>
+				<execution>
+						<id>test-compile</id>
+						<goals>
+								<goal>test-compile</goal>
+						</goals>
+						<configuration>
+								<sourceDirs>
+										<sourceDir>${project.basedir}/src/test/kotlin</sourceDir>
+								</sourceDirs>
+						</configuration>
+				</execution>
+		</executions>
 </plugin>
 
 <!--
@@ -58,72 +58,57 @@ Frequently, Maven plugins executions happen according to the declaration order. 
 We need to disable them and enable java-compile and java-test-compile instead to ensure that kotlin-maven-plugin execution will happen before maven-compiler-plugin:
 -->
 <plugin>
-    <groupId>org.apache.maven.plugins</groupId>
-    <artifactId>maven-compiler-plugin</artifactId>
-    <version>3.10.1</version>
-    <executions>
-        <execution>
-            <id>default-compile</id>
-            <phase>none</phase>
-        </execution>
-        <execution>
-            <id>default-testCompile</id>
-            <phase>none</phase>
-        </execution>
-        <execution>
-            <id>java-compile</id>
-            <phase>compile</phase>
-            <goals>
-                <goal>compile</goal>
-            </goals>
-        </execution>
-        <execution>
-            <id>java-test-compile</id>
-            <phase>test-compile</phase>
-            <goals>
-                <goal>testCompile</goal>
-            </goals>
-        </execution>
-    </executions>
+		<groupId>org.apache.maven.plugins</groupId>
+		<artifactId>maven-compiler-plugin</artifactId>
+		<version>3.10.1</version>
+		<executions>
+				<execution>
+						<id>default-compile</id>
+						<phase>none</phase>
+				</execution>
+				<execution>
+						<id>default-testCompile</id>
+						<phase>none</phase>
+				</execution>
+				<execution>
+						<id>java-compile</id>
+						<phase>compile</phase>
+						<goals>
+								<goal>compile</goal>
+						</goals>
+				</execution>
+				<execution>
+						<id>java-test-compile</id>
+						<phase>test-compile</phase>
+						<goals>
+								<goal>testCompile</goal>
+						</goals>
+				</execution>
+		</executions>
 </plugin>
-    </plugins>
-  </build>
+		</plugins>
+	</build>
 
-  <dependencies>
+	<dependencies>
+		<!-- QtJambi -->
+		<dependency>
+			<groupId>io.qtjambi</groupId>
+			<artifactId>qtjambi</artifactId>
+			<version>6.8.2</version>
+		</dependency>
 
-    <!-- https://mvnrepository.com/artifact/com.mashape.unirest/unirest-java -->
-    <dependency>
-      <groupId>com.mashape.unirest</groupId>
-      <artifactId>unirest-java</artifactId>
-      <version>1.4.9</version>
-    </dependency>
+		<!-- Kotlin -->
+		<dependency>
+				<groupId>org.jetbrains.kotlin</groupId>
+				<artifactId>kotlin-stdlib</artifactId>
+				<version>${kotlin.version}</version>
+		</dependency>
+	</dependencies>
 
-    <!-- https://mvnrepository.com/artifact/org.json/json -->
-    <dependency>
-      <groupId>org.json</groupId>
-      <artifactId>json</artifactId>
-      <version>20170516</version>
-    </dependency>
-
-    <!-- QtJambi -->
-    <dependency>
-      <groupId>io.qtjambi</groupId>
-      <artifactId>qtjambi</artifactId>
-      <version>6.8.2</version>
-    </dependency>
-
-    <!-- Kotlin -->
-    <dependency>
-        <groupId>org.jetbrains.kotlin</groupId>
-        <artifactId>kotlin-stdlib</artifactId>
-        <version>${kotlin.version}</version>
-    </dependency>
-  </dependencies>
-
-  <properties>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <kotlin.version>1.8.0</kotlin.version>
-  </properties>
+	<properties>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<kotlin.version>1.8.0</kotlin.version>
+	</properties>
 
 </project>
 
