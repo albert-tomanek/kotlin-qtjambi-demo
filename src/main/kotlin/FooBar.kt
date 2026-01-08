@@ -1,6 +1,6 @@
 // javap -classpath /home/albert/.m2/repository/io/qtjambi/qtjambi/6.8.2/qtjambi-6.8.2.jar io.qt.widgets.QApplication
 
-package info.maigo.lab.hello;
+package hello;
 
 import io.qt.widgets.*;
 import io.qt.core.*;    // QMetaObject
@@ -64,24 +64,27 @@ interface Notifyable
     // }
 }
 
-fun <T> PropNotify(
+fun <T> NotifProperty(
     initVal: T,
     ownerObj: Notifyable
 ): ReadWriteProperty<Any?, T>
 {
-    return Delegates.observable(initVal) { prop, old, new ->
+    return Delegates.observable<T>(initVal) { prop, _, _ ->
         ownerObj.notify.emit(prop.name);
     }
 }
 
-class MainWindow(parent: QWidget?) : QMainWindow(parent), Notifyable {
+//
+
+class MainWindow(parent: QWidget? = null) : QMainWindow(parent), Notifyable
+{
     override val notify = Signal1<String>();
 
     val root = QWidget(this);
 	val btn = QPushButton("Click Me!", root);
 	val le  = QLineEdit(root);
 
-    final var text: String by PropNotify("", this);
+    final var text: String by NotifProperty("", this);
 
 	init {
 		setWindowTitle("My App");
@@ -92,6 +95,7 @@ class MainWindow(parent: QWidget?) : QMainWindow(parent), Notifyable {
 
             addWidget(btn)
             addWidget(le)
+            addWidget(Counter())
         });
 
 		btn.pressed.connect(QMetaObject.Slot0 {
@@ -105,36 +109,19 @@ class MainWindow(parent: QWidget?) : QMainWindow(parent), Notifyable {
 	}
 }
 
-fun printQObjectProperties(obj: QObject, indent: String = "    ") {
-    val meta = obj.metaObject()
+class Counter(parent: QWidget? = null) : QFrame(parent), Notifyable {
+    override val notify = Signal1<String>();
 
-    println("$indent${meta.className()} (objectName='${obj.objectName()}')")
+    final var count: Int by NotifProperty(0, this);
 
-    // Print all properties
-    for (i in 0 until meta.propertyCount()) {
-        val prop: QMetaProperty = meta.property(i)
-        try {
-            val value = prop.read(obj)
-            println("$indent  ${prop.name()} = $value")
-        } catch (e: Exception) {
-            println("$indent  ${prop.name()} = <cannot read>")
-        }
-    }
-
-    // Print signals
-    for (i in 0 until meta.methodCount()) {
-        val method: QMetaMethod = meta.method(i)
-        if (method.methodType() == QMetaMethod.MethodType.Signal) {
-            println("$indent  [Signal] ${method.methodSignature()}")
-        }
-    }
-
-    // Recurse into children
-    for (child in obj.children()) {
-        if (child is QObject) {
-            printQObjectProperties(child, indent + "  ")
-        }
-    }
+    // init {
+    //     val loader = QUiLoader();
+    //     // val file = QFile(":com/myapplication/widgets/mainwindow.ui");
+    //     val file = QFile("/home/albert/Projects/qt-jambi/java-mvn/src/main/resources/layout/counter.ui");
+    //     file.open(QIODevice.OpenModeFlag.ReadOnly);
+    //     val widget = loader.load(device);
+    //     file.close();
+    // }
 }
 
 
@@ -142,7 +129,6 @@ fun main(args: Array<String>) {
 	QApplication.initialize(args);
 
 	val w = MainWindow(null);
-    printQObjectProperties(w)
 	w.show();
 
 	QApplication.exec();

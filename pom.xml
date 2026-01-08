@@ -2,7 +2,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
 
 	<modelVersion>4.0.0</modelVersion>
-	<groupId>info.maigo.lab.hello</groupId>
+	<groupId>hello</groupId>
 	<artifactId>maigolab_hello</artifactId>
 	<packaging>jar</packaging>
 	<version>1.0.0</version>
@@ -16,7 +16,7 @@
 				<artifactId>exec-maven-plugin</artifactId>
 				<version>1.6.0</version>
 				<configuration>
-					<mainClass>info.maigo.lab.hello.FooBarKt</mainClass>
+					<mainClass>hello.FooBarKt</mainClass>
 				</configuration>
 			</plugin>
 
@@ -86,6 +86,7 @@ We need to disable them and enable java-compile and java-test-compile instead to
 				</execution>
 		</executions>
 </plugin>
+
 		</plugins>
 	</build>
 
