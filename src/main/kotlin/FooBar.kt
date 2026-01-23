@@ -12,6 +12,14 @@ import java.io.*;
 import kotlin.reflect.KProperty
 import kotlin.properties.*
 
+/* We want to replicate GObject-style property binding, but for this to work,
+ * properties need to have a notify signal. Unfortunately QObject doesn't have a central one and we don't want
+ * to have to make them manually for each property we declare in Kotlin. The closest analogy that the QObject base class
+ * supports is posting a QDynamicPropertyChangeEvent, however instead of using it for its intended purpose with
+ * dynamic properties, we post the event with the name of a static property. Then, since you can't connect callbacks to events
+ * like you would to signals, we have to connect a signal to it using a global helper class.
+ */
+
 // GObject-style bind_property
 
 typealias TransformFn = (Any?) -> (Any?)
@@ -19,13 +27,14 @@ typealias TransformFn = (Any?) -> (Any?)
 fun bindProp(
     src: QObject,
     srcName: String,
-    srcNotify: QMetaObject.AbstractSignal,
+    srcNotify: QMetaObject.AbstractSignal? = null,  // Properties on QObjects created in Kotlin do not have or need an explicit notify signal; on these, the QDynamicPropertyChangeEvent will be listened to, which is called by the Kotlin implementation when they are updated.
 
     dst: QObject,
     dstName: String,
     
     _forwardTransformFn: TransformFn? = null
-) {
+): QMetaObject.Connection
+{
     val forwardTransformFn: TransformFn = _forwardTransformFn ?: { it }
 
     val onNotify = QMetaObject.Slot0 {
@@ -37,54 +46,88 @@ fun bindProp(
         )
     }
 
+    // Connect to notify the signal
+
+    var connection: QMetaObject.Connection? = null;
+
     (srcNotify as? QMetaObject.AbstractPrivateSignal0)?.let { srcNotifyActual ->
-        srcNotifyActual.connect(onNotify);
+        connection = srcNotifyActual.connect(onNotify);
     };
     (srcNotify as? QMetaObject.AbstractPrivateSignal1<*>)?.let { srcNotifyActual ->
-        srcNotifyActual.connect(onNotify);
+        connection = srcNotifyActual.connect(onNotify);
     };
     (srcNotify as? QMetaObject.AbstractPrivateSignal2<*, *>)?.let { srcNotifyActual ->
-        srcNotifyActual.connect(onNotify);
+        connection = srcNotifyActual.connect(onNotify);
     };
+
+    if (srcNotify == null) {
+        connection = dynamicPropertyChangeListener.onNotify(src, srcName, onNotify);
+    }
+
+    return connection!!;     // Disconnecting this conneciton will cancel the binding.
 }
 
 //
 
-interface Notifyable
+class DynamicPropertyChangeListener : QObject()
 {
-    val notify: QObject.Signal1<String>;
+    val propertyChanged = Signal2<QObject, String>();
 
-    // fun notify_connect(propName: String, callback: QMetaObject.Slot0)
-    // {
-    //     notify.connect(QMetaObject.Slot1 { (notifPropName) -> 
-    //         if (notifPropName == propName) {
-    //             callback();
-    //         }
-    //     });
-    // }
+    override fun eventFilter(recipient: QObject?, event: QEvent?): Boolean
+    {
+        if (recipient == null || event == null) return false;
+
+        (event as? QDynamicPropertyChangeEvent)?.let { propChangeEvent ->
+            propertyChanged.emit(recipient, propChangeEvent.propertyName().toString());
+
+            return false;
+            // TODO: Return true if propertyName is in the list of static properties, hence filtering out the event and returning QDynamicPropertyChangeEvent to its intended usage
+        };
+
+        return false;
+    }
+
+    public fun onNotify(
+        targetObject: QObject,
+        targetPropName: String,
+        callback: QMetaObject.Slot0
+    ): QMetaObject.Connection
+    {
+        return propertyChanged.connect(QMetaObject.Slot2 { currentObject, currentPropName ->
+            if (
+                currentObject == targetObject &&
+                currentPropName == targetPropName
+            )
+                callback();
+        });
+    }
 }
 
-fun <T> NotifProperty(
+val dynamicPropertyChangeListener = DynamicPropertyChangeListener();    // Only a single global instance is needed for all objects
+
+fun <T> QObject.prop(
     initVal: T,
-    ownerObj: Notifyable
 ): ReadWriteProperty<Any?, T>
 {
+    this.installEventFilter(dynamicPropertyChangeListener);   // Looks like installing it several times, once upon each prop initialisation, won't lead to multiple identical filters: https://github.com/qt/qtbase/blob/d4d515acecde7f00dcc23632f4963c663fe6b37b/src/corelib/kernel/qobject.cpp#L2419
+
     return Delegates.observable<T>(initVal) { prop, _, _ ->
-        ownerObj.notify.emit(prop.name);
+        QCoreApplication.postEvent(
+            this,
+            QDynamicPropertyChangeEvent(QByteArray(prop.name))
+        );
     }
 }
 
 //
 
-class MainWindow(parent: QWidget? = null) : QMainWindow(parent), Notifyable
+class MainWindow(parent: QWidget? = null) : QMainWindow(parent)
 {
-    override val notify = Signal1<String>();
-
     val root = QWidget(this);
 	val btn = QPushButton("Click Me!", root);
 	val le  = QLineEdit(root);
 
-    final var text: String by NotifProperty("", this);
+    final var text: String by prop("");
 
 	init {
 		setWindowTitle("My App");
@@ -99,20 +142,16 @@ class MainWindow(parent: QWidget? = null) : QMainWindow(parent), Notifyable
         });
 
 		btn.pressed.connect(QMetaObject.Slot0 {
-            // mText = "Hello"
-            // textProperty.setValue("Howdy")
-			QMessageBox.information(null, "QtJambi", "Hello World! " + this.property("foo"));
+			QMessageBox.information(null, "QtJambi", "Hello World! " + this.property("text"));
 		});
 
         bindProp(le, "text", le.textChanged, this, "text");
-        bindProp(this, "text", notify, btn, "text");
+        bindProp(this, "text", null, btn, "text");
 	}
 }
 
-class Counter(parent: QWidget? = null) : QFrame(parent), Notifyable {
-    override val notify = Signal1<String>();
-
-    final var count: Int by NotifProperty(0, this);
+class Counter(parent: QWidget? = null) : QFrame(parent) {
+    final var count: Int by prop(0);
 
     // init {
     //     val loader = QUiLoader();
