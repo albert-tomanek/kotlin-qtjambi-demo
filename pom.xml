@@ -1,12 +1,14 @@
+<!-- https://github.com/bithatch/maven-flatpak-plugin -->
+
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
 
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>hello</groupId>
-	<artifactId>maigolab_hello</artifactId>
+	<artifactId>qtjambi_hello</artifactId>
 	<packaging>jar</packaging>
 	<version>1.0.0</version>
-	<name>maigolab_hello</name>
+	<name>qtjambi_hello</name>
 	<url>http://maven.apache.org</url>
 
 	<build>
@@ -21,71 +23,71 @@
 			</plugin>
 
 			<plugin>
-		<artifactId>kotlin-maven-plugin</artifactId>
-		<groupId>org.jetbrains.kotlin</groupId>
-		<version>${kotlin.version}</version>
-		<executions>
-				<execution>
+				<artifactId>kotlin-maven-plugin</artifactId>
+				<groupId>org.jetbrains.kotlin</groupId>
+				<version>${kotlin.version}</version>
+				<executions>
+					<execution>
 						<id>compile</id>
 						<goals>
-								<goal>compile</goal>
+							<goal>compile</goal>
 						</goals>
 						<configuration>
-								<sourceDirs>
-										<sourceDir>${project.basedir}/src/main/kotlin</sourceDir>
-								</sourceDirs>
+							<sourceDirs>
+								<sourceDir>${project.basedir}/src/main/kotlin</sourceDir>
+							</sourceDirs>
 						</configuration>
-				</execution>
-				<execution>
+					</execution>
+					<execution>
 						<id>test-compile</id>
 						<goals>
-								<goal>test-compile</goal>
+							<goal>test-compile</goal>
 						</goals>
 						<configuration>
-								<sourceDirs>
-										<sourceDir>${project.basedir}/src/test/kotlin</sourceDir>
-								</sourceDirs>
+							<sourceDirs>
+								<sourceDir>${project.basedir}/src/test/kotlin</sourceDir>
+							</sourceDirs>
 						</configuration>
-				</execution>
-		</executions>
-</plugin>
+					</execution>
+				</executions>
+			</plugin>
 
-<!--
-We need to adapt maven-compiler-plugin configuration as we need Kotlin sources to be compiled before Java sources.
+			<!--
+			We need to adapt maven-compiler-plugin configuration as we need Kotlin sources to be compiled before Java sources.
 
-Frequently, Maven plugins executions happen according to the declaration order. So we should place maven-compiler-plugin after kotlin-maven-plugin. But the former has two specific executions that are executed before everything else during the phases: default-compile and default-testCompile.
+			Frequently, Maven plugins executions happen according to the declaration order. So we should place maven-compiler-plugin after kotlin-maven-plugin. But the former has two specific executions that are executed before everything else during the phases: default-compile and default-testCompile.
 
-We need to disable them and enable java-compile and java-test-compile instead to ensure that kotlin-maven-plugin execution will happen before maven-compiler-plugin:
--->
-<plugin>
-		<groupId>org.apache.maven.plugins</groupId>
-		<artifactId>maven-compiler-plugin</artifactId>
-		<version>3.10.1</version>
-		<executions>
-				<execution>
-						<id>default-compile</id>
-						<phase>none</phase>
-				</execution>
-				<execution>
-						<id>default-testCompile</id>
-						<phase>none</phase>
-				</execution>
-				<execution>
-						<id>java-compile</id>
-						<phase>compile</phase>
-						<goals>
-								<goal>compile</goal>
-						</goals>
-				</execution>
-				<execution>
-						<id>java-test-compile</id>
-						<phase>test-compile</phase>
-						<goals>
-								<goal>testCompile</goal>
-						</goals>
-				</execution>
-		</executions>
-</plugin>
+			We need to disable them and enable java-compile and java-test-compile instead to ensure that kotlin-maven-plugin execution will happen before maven-compiler-plugin:
+			-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<version>3.10.1</version>
+				<executions>
+						<execution>
+								<id>default-compile</id>
+								<phase>none</phase>
+						</execution>
+						<execution>
+								<id>default-testCompile</id>
+								<phase>none</phase>
+						</execution>
+						<execution>
+								<id>java-compile</id>
+								<phase>compile</phase>
+								<goals>
+										<goal>compile</goal>
+								</goals>
+						</execution>
+						<execution>
+								<id>java-test-compile</id>
+								<phase>test-compile</phase>
+								<goals>
+										<goal>testCompile</goal>
+								</goals>
+						</execution>
+				</executions>
+			</plugin>
 
 		</plugins>
 	</build>
