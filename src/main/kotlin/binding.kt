@@ -4,55 +4,43 @@ import qtjambi.helpers.*;
 
 import io.qt.core.*;
 
+import kotlin.reflect.KProperty
+import java.io.*;
+
 // GObject-style bind_property
 
 typealias TransformFn = (Any?) -> (Any?)
 
-fun bindProp(
-    src: QObject,
-    srcName: String,
-    srcNotify: QMetaObject.AbstractSignal? = null,  // Properties on QObjects created in Kotlin do not have or need an explicit notify signal; on these, the QDynamicPropertyChangeEvent will be listened to, which is called by the Kotlin implementation when they are updated.
-
-    dst: QObject,
-    dstName: String,
-    
-    _forwardTransformFn: TransformFn? = null
-): QMetaObject.Connection
-{
-    val forwardTransformFn: TransformFn = _forwardTransformFn ?: { it }		// This should be incorporated into each single step of the expression class below
-
-    val onNotify = QMetaObject.Slot0 {
-        dst.setProperty(
-            dstName,
-            forwardTransformFn(
-                src.property(srcName)
-            )
-        )
-    }
-
-	return connectNotify(src, srcName, srcNotify, onNotify);
-}
-
 internal fun connectNotify(
 	src: QObject,
 	srcName: String,
-	srcNotify: QMetaObject.AbstractSignal?,
+	srcNotify: String?,
 	onNotify: QMetaObject.Slot0
 ): QMetaObject.Connection
 {
     var connection: QMetaObject.Connection? = null;
 
-    (srcNotify as? QMetaObject.AbstractPrivateSignal0)?.let { srcNotifyActual ->
-        connection = srcNotifyActual.connect(onNotify);
-    };
-    (srcNotify as? QMetaObject.AbstractPrivateSignal1<*>)?.let { srcNotifyActual ->
-        connection = srcNotifyActual.connect(onNotify);
-    };
-    (srcNotify as? QMetaObject.AbstractPrivateSignal2<*, *>)?.let { srcNotifyActual ->
-        connection = srcNotifyActual.connect(onNotify);
-    };
+    if (srcNotify != null)
+    {
+        val srcNotifySignal = QList.asObjectArray(
+                src.metaObject().methods()
+            )
+            .filter { it.name().toString() == srcNotify }
+            .first()
+            .toSignal(src);
 
-    if (srcNotify == null) {
+        (srcNotifySignal as? QMetaObject.AbstractPrivateSignal0)?.let { srcNotifyActual ->
+            connection = srcNotifyActual.connect(onNotify);
+        };
+        (srcNotifySignal as? QMetaObject.AbstractPrivateSignal1<*>)?.let { srcNotifyActual ->
+            connection = srcNotifyActual.connect(onNotify);
+        };
+        (srcNotifySignal as? QMetaObject.AbstractPrivateSignal2<*, *>)?.let { srcNotifyActual ->
+            connection = srcNotifyActual.connect(onNotify);
+        };
+    }
+    else
+    {
         connection = dynamicPropertyChangeListener.onNotify(src, srcName, onNotify);
     }
 
@@ -70,14 +58,60 @@ e.bind(QjExpr(this).prop("page").prop("title"))
 
 data class PropLink(
     val propertyName: String,
-    val notifySignal: QMetaObject.AbstractSignal? = null
+    val notifySignal: String?,
 )
+
+class Expr(var root: QObject)
+{
+    private var jumps = mutableListOf<PropLink>();
+    private var forwardTransformFn: TransformFn = { it };
+
+    private fun copy(): Expr
+    {
+        return Expr(this.root).also {
+            it.jumps = jumps.toMutableList();  // Can append to copy but mustn't edit items
+            it.forwardTransformFn = forwardTransformFn;
+        };
+    }
+
+    fun kotlinProp(propertyName: String): Expr
+    {
+        return this.copy().apply {
+            jumps.add(PropLink(propertyName, null));
+        };
+    }
+
+    fun qtProp(propertyName: String, notifySignal: String): Expr
+    {
+        return this.copy().apply {
+            jumps.add(PropLink(propertyName, notifySignal));
+        };
+    }
+
+    fun transform(func: TransformFn): Expr
+    {
+        return this.copy().apply {
+            forwardTransformFn = func;
+        };
+    }
+
+    fun bind(target: QObject, targetProp: String): DeepPropertyBinding
+    {
+        return DeepPropertyBinding(
+            target,
+            targetProp,
+            this.root,
+            this.jumps,
+            this.forwardTransformFn
+        );
+    }
+}
 
 class DeepPropertyBinding(
     private val target: QObject,
     private val targetProp: String,
     private val root: QObject,
-    private val chain: List<PropLink>,
+    private val chain: MutableList<PropLink>,
     private val forwardTransformFn: TransformFn = { it }
 ): QObject(target)  // This keeps this binding object alive for as long as the binding target is. If we didn't do this, we'd _have_ to keep a reference to the binding created through deepBind, because otherwise the GC would discard the binding the moment it became unreferancable (instantly).
 {
@@ -141,20 +175,4 @@ class DeepPropertyBinding(
             forwardTransformFn(value)
         )
     }
-}
-
-fun deepBind(
-    target: QObject,
-    targetProp: String,
-    root: QObject,
-    vararg chain: PropLink,
-    transform: TransformFn = { it }
-): DeepPropertyBinding {
-    return DeepPropertyBinding(
-        target,
-        targetProp,
-        root,
-        chain.toList(),
-        transform
-    )
 }

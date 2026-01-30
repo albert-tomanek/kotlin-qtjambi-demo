@@ -1,8 +1,10 @@
-// javap -classpath /home/albert/.m2/repository/io/qtjambi/qtjambi/6.8.2/qtjambi-6.8.2.jar io.qt.widgets.QApplication
+// Many, many Qt frameworks you can use: https://repo.maven.apache.org/maven2/io/qtjambi/
+// https://kotlinlang.org/docs/scope-functions.html#function-selection
 
 package hello;
 
 import io.qt.widgets.*;
+import io.qt.widgets.tools.QUiLoader;
 import io.qt.core.*;    // QMetaObject
 
 import qtjambi.helpers.*;
@@ -16,8 +18,6 @@ class MainWindow(parent: QWidget? = null) : QMainWindow(parent)
     val root = QWidget(this);
 	val btn = QPushButton("Click Me!", root);
 	val le  = QLineEdit(root);
-
-    final var text: String by prop("");
 
 	init {
 		setWindowTitle("My App");
@@ -35,27 +35,55 @@ class MainWindow(parent: QWidget? = null) : QMainWindow(parent)
 			QMessageBox.information(null, "QtJambi", "Hello World! " + this.property("text"));
 		});
 
-        // bindProp(le, "text", le.textChanged, this, "text");
-        // bindProp(this, "text", null, btn, "text");
-
-        deepBind(
-            btn, "text",
-            le,
-            PropLink("text", le.textChanged)
-        );
+        Expr(le)
+            .qtProp("text", "textChanged")
+            .bind(btn, "text");
 	}
 }
 
-class Counter(parent: QWidget? = null) : QFrame(parent) {
+open class UITemplate(uiPath: String, parent: QWidget? = null) : QWidget(parent) {
+    init {
+        val loader = QUiLoader();
+        val file = QFile(uiPath);
+        file.open(QIODeviceBase.OpenModeFlag.ReadOnly);
+        val uiRoot = loader.load(file, this);
+        file.close();
+
+        setLayout(
+            QVBoxLayout().apply {
+                setContentsMargins(0, 0, 0, 0);
+                addWidget(uiRoot);
+            }
+        )
+    }
+
+    fun <T> uiChild(objName: String): T
+    {
+        return findChild(objName) as T;
+    }
+}
+
+class Counter(parent: QWidget? = null) : UITemplate("/home/albert/Projects/qt-jambi/java-mvn/src/main/ui/counter.ui", parent) {
     final var count: Int by prop(0);
 
+    var label   = uiChild<QLabel>("label");
+    var incr    = uiChild<QPushButton>("incr");
+    var decr    = uiChild<QPushButton>("decr");
+    var reset   = uiChild<QPushButton>("reset");
+
     init {
-        // val loader = QUiLoader();
-        // // val file = QFile(":com/myapplication/widgets/mainwindow.ui");
-        // val file = QFile("/home/albert/Projects/qt-jambi/java-mvn/src/main/ui/counter.ui");
-        // file.open(QIODevice.OpenModeFlag.ReadOnly);
-        // val widget = loader.load(device);
-        // file.close();
+        Expr(this)
+            .kotlinProp("count")
+            .bind(label, "text");
+
+        incr.clicked.connect( QMetaObject.Slot0 { count += 1; });
+        decr.clicked.connect( QMetaObject.Slot0 { count -= 1; });
+        reset.clicked.connect( QMetaObject.Slot0 { count = 0; });
+
+        Expr(this)
+            .kotlinProp("count")
+            .transform { (it as Int) > 0 }
+            .bind(decr, "enabled");
     }
 }
 
