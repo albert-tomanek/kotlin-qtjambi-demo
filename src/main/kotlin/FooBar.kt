@@ -4,7 +4,6 @@
 package hello;
 
 import io.qt.widgets.*;
-import io.qt.widgets.tools.QUiLoader;
 import io.qt.core.*;    // QMetaObject
 
 import qtjambi.helpers.*;
@@ -41,29 +40,7 @@ class MainWindow(parent: QWidget? = null) : QMainWindow(parent)
 	}
 }
 
-open class UITemplate(uiPath: String, parent: QWidget? = null) : QWidget(parent) {
-    init {
-        val loader = QUiLoader();
-        val file = QFile(uiPath);
-        file.open(QIODeviceBase.OpenModeFlag.ReadOnly);
-        val uiRoot = loader.load(file, this);
-        file.close();
-
-        setLayout(
-            QVBoxLayout().apply {
-                setContentsMargins(0, 0, 0, 0);
-                addWidget(uiRoot);
-            }
-        )
-    }
-
-    fun <T> uiChild(objName: String): T
-    {
-        return findChild(objName) as T;
-    }
-}
-
-class Counter(parent: QWidget? = null) : UITemplate("/home/albert/Projects/qt-jambi/java-mvn/src/main/ui/counter.ui", parent) {
+class Counter(parent: QWidget? = null) : UITemplate("/ui/counter.ui", parent) {
     final var count: Int by prop(0);
 
     var label   = uiChild<QLabel>("label");

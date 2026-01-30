@@ -1,6 +1,8 @@
 package qtjambi.helpers;
 
 import io.qt.core.*;    // QMetaObject
+import io.qt.widgets.tools.QUiLoader;
+import io.qt.widgets.*;
 
 import kotlin.reflect.KProperty
 import kotlin.properties.*
@@ -60,5 +62,40 @@ fun <T> QObject.prop(
             this,
             QDynamicPropertyChangeEvent(QByteArray(prop.name))
         );
+    }
+}
+
+/* Loading UI */
+
+open class UITemplate(jarPath: String, parent: QWidget? = null) : QWidget(parent) {
+    init {
+        val inputStream = javaClass.getResourceAsStream(jarPath);
+        require(inputStream != null) { "UI resource not found" }
+
+        // read bytes
+        val bytes = inputStream.readBytes()
+        inputStream.close()
+
+        // wrap in QBuffer
+        val buffer = QBuffer()
+        buffer.open(QIODeviceBase.OpenModeFlag.ReadWrite)
+        buffer.write(bytes)
+        buffer.seek(0)  // rewind
+
+        val loader = QUiLoader();
+        val uiRoot = loader.load(buffer, this);
+        buffer.close();
+
+        setLayout(
+            QVBoxLayout().apply {
+                setContentsMargins(0, 0, 0, 0);
+                addWidget(uiRoot);
+            }
+        )
+    }
+
+    fun <T> uiChild(objName: String): T
+    {
+        return findChild(objName) as T;
     }
 }
