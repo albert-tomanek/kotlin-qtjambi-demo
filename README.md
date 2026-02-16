@@ -1,7 +1,37 @@
-### This is a Demo app showing how to use Qt from Kotlin
+```kt
+class MainWindow(parent: QWidget? = null) : QMainWindow(parent)
+{
+    val root = QWidget(this);
+	val btn = QPushButton("Click Me!", root);
+	val le  = QLineEdit(root);
 
-Turns out that Qt + Kotlin make for a power duo.
-Kotlin removes the nuisance of having to write C++, plus its syntactic sugar was developed for an APi style very much like the one used by Qt (see the [main kotlin file](src/main/kotlin/FooBar.kt) for an example).
+	init {
+		setWindowTitle("My App");
+        setCentralWidget(root);
+
+        root.setLayout(QVBoxLayout().apply {
+            setSpacing(4)
+
+            addWidget(btn)
+            addWidget(le)
+            addWidget(Counter())
+        });
+
+		btn.pressed.connect(QMetaObject.Slot0 {
+			QMessageBox.information(null, "QtJambi", "Hello World! " + this.property("text"));
+		});
+
+        Expr(le)
+            .qtProp("text", "textChanged")
+            .bind(btn, "text");
+	}
+}
+```
+
+Looks nice, huh?
+
+Turns out that Qt + Kotlin make for a power duo.  
+Kotlin removes the nuisance of having to write C++, plus its syntactic sugar was developed for an APi style very much like the one used by Qt (see the [main kotlin file](src/main/kotlin/FooBar.kt) for an example).  
 
 
 For folks with more GTK experience, the Kotlin + Qt developer experience is akin to GTK + Vala.
