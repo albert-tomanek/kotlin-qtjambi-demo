@@ -3,7 +3,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
 
-	<groupId>hello</groupId>
+	<groupId>org.neocities.albertt</groupId>
 	<artifactId>qtjambi_hello</artifactId>
 	<name>qtjambi_hello</name>
 	<description>QtJambi demo app</description>
@@ -97,24 +97,46 @@
 				mvn clean package uk.co.bithatch:flatpak-maven-plugin:generate
 				flatpak-builder build-dir com.acme.Abc.yml
 			-->
-			
-			<plugin>
-				<groupId>uk.co.bithatch</groupId>
-				<artifactId>flatpak-maven-plugin</artifactId>
-				<version>0.0.3</version>
-				<configuration>
-					<mainClass>${mainClass}</mainClass>
-					<manifest>
-						<finishArgs>
-							<finishArg>--socket=fallback-x11</finishArg>
-							<finishArg>--socket=wayland</finishArg>
-						</finishArgs>
-					</manifest>
-				</configuration>
-			</plugin>
-
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- Flatpak -->
+		<profile>
+			<id>flatpak</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>uk.co.bithatch</groupId>
+						<artifactId>flatpak-maven-plugin</artifactId>
+						<version>0.0.5</version>
+						<executions>
+							<execution>
+								<id>make-my-flatpak</id>
+								<phase>package</phase>
+								<goals>
+									<goal>generate</goal>
+								</goals>
+								<configuration>
+									<mainClass>${mainClass}</mainClass>
+									<manifest>
+										<runtime>org.kde.Platform</runtime>
+										<runtimeVersion>6.9</runtimeVersion>
+										<sdk>org.kde.Sdk</sdk>
+										<finishArgs>
+											<finishArg>--socket=fallback-x11</finishArg>
+											<finishArg>--socket=wayland</finishArg>
+										</finishArgs>
+									</manifest>
+									<iconFile>src/flatpak/icons/icon.svg</iconFile>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 	<dependencies>
 		<!-- QtJambi -->

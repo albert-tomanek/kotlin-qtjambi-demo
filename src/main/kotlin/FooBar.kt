@@ -41,12 +41,12 @@ class MainWindow(parent: QWidget? = null) : QMainWindow(parent)
 }
 
 class Counter(parent: QWidget? = null) : UITemplate("/ui/counter.ui", parent) {
-    final var count: Int by prop(0);
+    final var count: Int by prop(0);    // This is the syntax for defining an official QObject property in Kotlin. if you don't use `by prop()`, you won't be able to listen to property updates.
 
-    var label   = uiChild<QLabel>("label");
-    var incr    = uiChild<QPushButton>("incr");
-    var decr    = uiChild<QPushButton>("decr");
-    var reset   = uiChild<QPushButton>("reset");
+    var label   = findChild<QLabel>("label");
+    var incr    = findChild<QPushButton>("incr");
+    var decr    = findChild<QPushButton>("decr");
+    var reset   = findChild<QPushButton>("reset");
 
     init {
         Expr(this)

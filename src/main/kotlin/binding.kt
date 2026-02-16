@@ -61,7 +61,7 @@ data class PropLink(
     val notifySignal: String?,
 )
 
-class Expr(var root: QObject)
+public class Expr(var root: QObject)
 {
     private var jumps = mutableListOf<PropLink>();
     private var forwardTransformFn: TransformFn = { it };
